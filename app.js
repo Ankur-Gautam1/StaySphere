@@ -85,7 +85,10 @@ app.use((req,res,next) =>{
   next();
 });
 
-
+// Root Route
+app.get("/", (req, res) => {
+    res.redirect("/listings");
+});
 
 app.use("/listings", listingRouter);
 app.use("/listings/:id/reviews", reviewRouter);
