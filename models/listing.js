@@ -19,6 +19,14 @@ const listingSchema = new Schema({
     },    
     location: String,
     country: String,
+    category: {
+    type: String,
+    required: true
+    },
+    views: {
+    type: Number,
+    default: 0
+    },
     reviews: [
         {
             type: mongoose.Schema.Types.ObjectId,

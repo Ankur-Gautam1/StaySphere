@@ -1,32 +1,87 @@
 const Listing = require("../models/listing");
 
-module.exports.index = async (req,res) =>{
-    const allListings = await Listing.find({});
-    res.render("listings/index.ejs", { allListings});
+module.exports.index = async (req, res) => {
+    const { search, category } = req.query;
+
+    let filter = {};
+
+    // Search filter
+    if (search && search.trim() !== "") {
+        const searchRegex = {
+            $regex: search.trim(),
+            $options: "i"
+        };
+
+        filter.$or = [
+            { title: searchRegex },
+            { location: searchRegex },
+            { country: searchRegex },
+            { category: searchRegex }
+        ];
+    }
+
+    // Category filter
+    if (category && category.trim() !== "") {
+        filter.category = category;
+    }
+
+    const allListings = await Listing.find(filter);
+
+    res.render("listings/index.ejs", {
+        allListings,
+        search,
+        category,
+        currentPage: "all",
+    basePath: "/listings"
+    });
 };
 
 module.exports.renderNewForm = (req,res) => {   
     res.render("./listings/new.ejs")
 };
 
-module.exports.showListing = (async (req,res) => {
+//module.exports.showListing = (async (req,res) => {
+   // let { id } = req.params;
+   // const listing = await Listing.findById(id)
+   //     .populate({ 
+    //        path:"reviews",
+   //         populate: {
+   //             path:"author",
+   //         },
+   //     })
+   //     .populate("owner");
+//
+   // if (!listing) {
+    //        req.flash("error", "Listing not found!");
+  //          return res.redirect ("/listings");
+  //  }
+    
+  //  res.render("./listings/show.ejs", { listing });
+//});
+
+module.exports.showListing = async (req, res) => {
     let { id } = req.params;
-    const listing = await Listing.findById(id)
-        .populate({ 
-            path:"reviews",
+
+    const listing = await Listing.findByIdAndUpdate(
+        id,
+        { $inc: { views: 1 } },
+        { new: true, runValidators: true }
+    )
+        .populate({
+            path: "reviews",
             populate: {
-                path:"author",
+                path: "author",
             },
         })
         .populate("owner");
 
     if (!listing) {
-            req.flash("error", "Listing not found!");
-            return res.redirect ("/listings");
+        req.flash("error", "Listing not found!");
+        return res.redirect("/listings");
     }
-    
+
     res.render("./listings/show.ejs", { listing });
-});
+};
 
 module.exports.createListing = (async (req, res) => {   
        let url = req.file.path;
@@ -73,3 +128,43 @@ module.exports.destroyListing = (async (req, res) => {
         req.flash("success", " Listing Deleted!");
         res.redirect("/listings");
 });
+
+module.exports.trending = async (req, res) => {
+    const { search, category } = req.query;
+
+    let filter = {};
+
+    // Search filter
+    if (search && search.trim() !== "") {
+        const searchRegex = {
+            $regex: search.trim(),
+            $options: "i"
+        };
+
+        filter.$or = [
+            { title: searchRegex },
+            { location: searchRegex },
+            { country: searchRegex },
+            { category: searchRegex }
+        ];
+    }
+
+    // Category filter
+    if (category && category.trim() !== "") {
+        filter.category = category;
+    }
+
+    const allListings = await Listing.find(filter)
+        .sort({ views: -1 })
+        .limit(12);
+
+    res.render("listings/index.ejs", {
+        allListings,
+        search,
+        category,
+        currentPage: "trending",
+        basePath: "/listings/trending"
+    });
+};
+
+    
